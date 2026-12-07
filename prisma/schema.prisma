@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  COURIER
+  ADMIN
+}
+
+enum OrderStatus {
+  CREATED
+  CONFIRMED
+  PREPARING
+  PICKED_UP
+  DELIVERING
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String   @unique
+  password   String
+  role       Role     @default(CUSTOMER)
+
+  orders     Order[]  @relation("CustomerOrders")
+  deliveries Order[]  @relation("CourierOrders")
+
+  createdAt  DateTime @default(now())
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  deliveryAddress String
+  totalPrice      Float
+  status          OrderStatus @default(CREATED)
+
+  customerId      Int
+  courierId       Int?
+
+  customer        User        @relation("CustomerOrders", fields: [customerId], references: [id])
+  courier         User?       @relation("CourierOrders", fields: [courierId], references: [id])
+
+  items           OrderItem[]
+  history         OrderStatusHistory[]
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model OrderItem {
+  id          Int    @id @default(autoincrement())
+  productName String
+  quantity    Int
+  price       Float
+
+  orderId     Int
+  order       Order  @relation(fields: [orderId], references: [id])
+}
+
+model OrderStatusHistory {
+  id        Int         @id @default(autoincrement())
+  status    OrderStatus
+  comment   String?
+  changedAt DateTime    @default(now())
+
+  orderId   Int
+  order     Order       @relation(fields: [orderId], references: [id])
+}
